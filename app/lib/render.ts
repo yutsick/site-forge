@@ -3,7 +3,7 @@
 // output is what gets deployed to a Vercel subdomain. The Phase-2 WordPress
 // renderer will read the SAME sections[] — keep them in sync.
 import type { Project, Section } from "@/app/lib/data";
-import { googleFontsHref } from "@/app/lib/data";
+import { googleFontsHref, contrastColor } from "@/app/lib/data";
 
 function esc(v: unknown): string {
   return String(v ?? "")
@@ -174,6 +174,8 @@ ${fontsHref ? `<link rel="stylesheet" href="${esc(fontsHref)}" />` : ""}
   :root{
     --primary:${esc(p.brand.primary)};
     --secondary:${esc(p.brand.secondary)};
+    --on-primary:${contrastColor(p.brand.primary)};
+    --on-secondary:${contrastColor(p.brand.secondary)};
     --heading:'${esc(p.brand.headingFont)}',system-ui,sans-serif;
     --body:'${esc(p.brand.bodyFont)}',system-ui,sans-serif;
     --ink:#1a1a1a; --muted:#6b7280; --line:#e5e7eb; --bg:#fff; --soft:#f6f7f9;
@@ -188,8 +190,8 @@ ${fontsHref ? `<link rel="stylesheet" href="${esc(fontsHref)}" />` : ""}
   .nav__brand{font-family:var(--heading);font-weight:700;font-size:18px}
   .nav__links{display:flex;gap:22px;font-size:14px;color:var(--muted)}
   .nav__links a{text-decoration:none}
-  .btn{display:inline-block;background:var(--primary);color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:8px;margin-top:8px}
-  .hero{padding:clamp(48px,8vw,96px) clamp(20px,5vw,64px);background:var(--secondary);color:#fff}
+  .btn{display:inline-block;background:var(--primary);color:var(--on-primary);text-decoration:none;font-weight:600;padding:12px 22px;border-radius:8px;margin-top:8px}
+  .hero{padding:clamp(48px,8vw,96px) clamp(20px,5vw,64px);background:var(--secondary);color:var(--on-secondary)}
   .hero--centered{text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
   .hero h1{font-size:clamp(28px,5vw,48px);max-width:18ch}
   .hero p{font-size:clamp(15px,2vw,19px);opacity:.85;max-width:52ch;margin:0 auto}
@@ -237,9 +239,9 @@ ${fontsHref ? `<link rel="stylesheet" href="${esc(fontsHref)}" />` : ""}
   .faq__list{max-width:720px;margin:20px auto 0;display:flex;flex-direction:column;gap:12px}
   .faq__item{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:16px}
   .faq__q{font-weight:600}.faq__a{color:var(--muted);font-size:14px;margin-top:4px}
-  .cta{padding:clamp(40px,6vw,80px) clamp(20px,5vw,64px);background:var(--primary);color:#fff;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
-  .cta h2{color:#fff}.cta p{opacity:.9;max-width:48ch}
-  .cta__btn{display:inline-block;background:#fff;color:var(--primary);font-weight:700;text-decoration:none;padding:12px 26px;border-radius:8px;margin-top:6px}
+  .cta{padding:clamp(40px,6vw,80px) clamp(20px,5vw,64px);background:var(--primary);color:var(--on-primary);text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .cta h2{color:var(--on-primary)}.cta p{opacity:.9;max-width:48ch}
+  .cta__btn{display:inline-block;background:var(--on-primary);color:var(--primary);font-weight:700;text-decoration:none;padding:12px 26px;border-radius:8px;margin-top:6px}
   footer{padding:28px;text-align:center;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
   @media(max-width:640px){.hero--split,.about{grid-template-columns:1fr}.nav__links{display:none}}
 </style>

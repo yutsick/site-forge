@@ -132,6 +132,19 @@ export function defaultFields(type: SectionType): Record<string, any> {
   }
 }
 
+// Pick a readable text color (near-black or white) for a given background hex,
+// based on perceived luminance. Used so text on brand colors stays contrasty.
+export function contrastColor(hex: string): string {
+  const h = (hex || "").replace("#", "");
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  if ([r, g, b].some((n) => Number.isNaN(n))) return "#ffffff";
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6 ? "#111111" : "#ffffff";
+}
+
 // Build a Google Fonts stylesheet href for one or more families.
 export function googleFontsHref(families: string[]): string {
   const uniq = Array.from(new Set(families.map((f) => f.trim()).filter(Boolean)));

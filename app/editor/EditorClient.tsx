@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { TopBar, Button } from "@/app/components/ui";
 import { FontLoader } from "@/app/components/FontLoader";
-import { BLOCKS, BLOCK_LABEL, defaultFields, FONTS, type Project, type Section, type SectionType } from "@/app/lib/data";
+import { BLOCKS, BLOCK_LABEL, defaultFields, contrastColor, FONTS, type Project, type Section, type SectionType } from "@/app/lib/data";
 
 type Ops = {
   patchFields: (id: string, partial: Record<string, any>) => void;
@@ -340,6 +340,8 @@ function BlockShell({
 // ---- Per-block rendering (inline-editable) ----------------------------------
 function BlockView({ section: s, brand, template, ops }: { section: Section; brand: Project["brand"]; template: Project["template"]; ops: Ops }) {
   const heading = brand.headingFont;
+  const onSecondary = contrastColor(brand.secondary);
+  const onPrimary = contrastColor(brand.primary);
   const f = s.fields;
 
   async function uploadTo(cb: (url: string) => void, file?: File | null) {
@@ -350,9 +352,9 @@ function BlockView({ section: s, brand, template, ops }: { section: Section; bra
     const text = (
       <>
         {brand.logoUrl && <img src={brand.logoUrl} alt="logo" className="h-10 mb-2 object-contain self-start" />}
-        <Inline as="h1" className="text-2xl font-bold text-white" style={{ fontFamily: heading }} value={f.headline ?? ""} placeholder="Your headline" onCommit={(v) => ops.patchFields(s.id, { headline: v })} />
-        <Inline as="p" className="text-sm text-white/80" value={f.subtext ?? ""} placeholder="Your subtext goes here." onCommit={(v) => ops.patchFields(s.id, { subtext: v })} />
-        <Inline as="span" className="rounded px-4 py-2.5 text-sm font-semibold text-white mt-1 self-start" style={{ backgroundColor: brand.primary }} value={f.cta ?? ""} placeholder="Call to action" onCommit={(v) => ops.patchFields(s.id, { cta: v })} />
+        <Inline as="h1" className="text-2xl font-bold" style={{ fontFamily: heading, color: onSecondary }} value={f.headline ?? ""} placeholder="Your headline" onCommit={(v) => ops.patchFields(s.id, { headline: v })} />
+        <Inline as="p" className="text-sm" style={{ color: onSecondary, opacity: 0.85 }} value={f.subtext ?? ""} placeholder="Your subtext goes here." onCommit={(v) => ops.patchFields(s.id, { subtext: v })} />
+        <Inline as="span" className="rounded px-4 py-2.5 text-sm font-semibold mt-1 self-start" style={{ backgroundColor: brand.primary, color: onPrimary }} value={f.cta ?? ""} placeholder="Call to action" onCommit={(v) => ops.patchFields(s.id, { cta: v })} />
       </>
     );
     if (template === "modern") {
@@ -510,9 +512,9 @@ function BlockView({ section: s, brand, template, ops }: { section: Section; bra
   if (s.type === "cta") {
     return (
       <div className="px-8 py-12 flex flex-col items-center text-center gap-3" style={{ backgroundColor: brand.primary }}>
-        <Inline as="h2" className="text-2xl font-bold text-white" style={{ fontFamily: heading }} value={f.heading ?? ""} placeholder="Bereit loszulegen?" onCommit={(v) => ops.patchFields(s.id, { heading: v })} />
-        <Inline as="p" className="text-sm text-white/85" value={f.text ?? ""} placeholder="Kurzer Satz, der zur Aktion motiviert." onCommit={(v) => ops.patchFields(s.id, { text: v })} />
-        <Inline as="span" className="rounded bg-white px-5 py-2.5 text-sm font-semibold mt-1" style={{ color: brand.primary }} value={f.cta ?? ""} placeholder="Jetzt anfragen" onCommit={(v) => ops.patchFields(s.id, { cta: v })} />
+        <Inline as="h2" className="text-2xl font-bold" style={{ fontFamily: heading, color: onPrimary }} value={f.heading ?? ""} placeholder="Bereit loszulegen?" onCommit={(v) => ops.patchFields(s.id, { heading: v })} />
+        <Inline as="p" className="text-sm" style={{ color: onPrimary, opacity: 0.9 }} value={f.text ?? ""} placeholder="Kurzer Satz, der zur Aktion motiviert." onCommit={(v) => ops.patchFields(s.id, { text: v })} />
+        <Inline as="span" className="rounded px-5 py-2.5 text-sm font-semibold mt-1" style={{ backgroundColor: onPrimary, color: brand.primary }} value={f.cta ?? ""} placeholder="Jetzt anfragen" onCommit={(v) => ops.patchFields(s.id, { cta: v })} />
       </div>
     );
   }
