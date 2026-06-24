@@ -1,0 +1,100 @@
+/* ============================================================================
+   SiteForge — Design Tokens
+   ----------------------------------------------------------------------------
+   This is the single source of truth for the APP UI theme (dashboard, wizard,
+   editor chrome) — NOT the generated client demo sites (those get their own
+   brand-guide colors at render time).
+
+   Palette: "Emerald + Zinc" (fresh, calm)
+   Fonts:   Instrument Sans (headings) + Inter (body)
+
+   HOW TO CHANGE COLORS:
+   Every value below is an HSL triple (hue saturation% lightness%) with NO
+   commas, because Tailwind wraps them as hsl(var(--token) / <alpha>) so we get
+   free opacity support (e.g. bg-accent/50). To recolor the app, edit the HSL
+   numbers here — nothing else needs to change.
+   ========================================================================== */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* ---- NEUTRALS (Zinc) --------------------------------------------------
+       The calm grey backbone. Backgrounds, text, borders.
+       Lower lightness = darker. These drive ~90% of the UI surface area. */
+    --background: 240 5% 96%;      /* app canvas behind cards (zinc-100-ish) */
+    --surface: 0 0% 100%;          /* cards, top bar, panels (pure white)    */
+    --surface-muted: 240 5% 93%;   /* inset fields, hover rows, chips        */
+    --border: 240 6% 84%;          /* hairline borders / dividers            */
+
+    --foreground: 240 10% 14%;     /* primary text (near-black zinc)         */
+    --muted-foreground: 240 4% 48%;/* secondary text, captions, placeholders */
+
+    /* ---- BRAND ACCENT (Emerald) ------------------------------------------
+       The single sharp accent. Primary buttons, active states, selection,
+       focus rings, live-status dots. Keep this dominant + used sparingly. */
+    --accent: 160 84% 32%;         /* emerald-600 — main interactive color   */
+    --accent-hover: 160 84% 27%;   /* darker emerald for :hover              */
+    --accent-foreground: 0 0% 100%;/* text/icon ON an accent surface (white) */
+    --accent-soft: 156 60% 92%;    /* tinted emerald bg for badges/highlights*/
+    --accent-soft-foreground: 162 88% 22%; /* readable text on accent-soft   */
+
+    /* ---- STATUS COLORS ----------------------------------------------------
+       Semantic feedback. Reuse emerald for "success/live" to stay cohesive. */
+    --success: 160 84% 32%;        /* live / won / passed                    */
+    --success-soft: 156 60% 92%;
+    --warning: 38 92% 50%;         /* amber — "demo only" banner, pitched    */
+    --warning-soft: 45 93% 90%;
+    --danger: 0 72% 50%;           /* tear-down, destructive actions         */
+    --danger-soft: 0 86% 95%;
+
+    /* ---- LOCKED / DISABLED ------------------------------------------------
+       Used for the gated "Create WP Tailwind Theme" button pre-deal. */
+    --locked: 240 5% 64%;          /* muted grey for the locked WP button    */
+
+    /* ---- TYPOGRAPHY -------------------------------------------------------
+       Swap these to change fonts everywhere. --font-display is loaded by
+       next/font in layout.tsx and exposed as a CSS var; same for --font-body. */
+    --font-display: "Instrument Sans", ui-sans-serif, system-ui, sans-serif; /* headings */
+    --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;              /* body / UI text */
+
+    /* ---- SHAPE & ELEVATION ------------------------------------------------ */
+    --radius: 0.625rem;            /* base corner radius (10px) — cards/buttons */
+    --radius-sm: 0.375rem;
+    --radius-lg: 0.875rem;
+    --shadow-card: 0 1px 2px 0 hsl(240 10% 14% / 0.04), 0 1px 3px 0 hsl(240 10% 14% / 0.06);
+    --shadow-pop: 0 8px 24px -4px hsl(240 10% 14% / 0.18); /* dialogs/popovers */
+  }
+
+  /* ---- OPTIONAL DARK MODE ------------------------------------------------
+     Flip these if you add a dark toggle. Left here as a documented starting
+     point; the app ships light by default. Activate with class="dark" on <html>. */
+  .dark {
+    --background: 240 10% 8%;
+    --surface: 240 8% 12%;
+    --surface-muted: 240 7% 16%;
+    --border: 240 6% 22%;
+    --foreground: 0 0% 98%;
+    --muted-foreground: 240 5% 65%;
+    --accent: 158 64% 52%;         /* emerald lifts in dark for contrast */
+    --accent-hover: 158 64% 58%;
+    --accent-soft: 160 50% 18%;
+    --accent-soft-foreground: 156 70% 80%;
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+}

@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: siteforge-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: siteforge
+      POSTGRES_PASSWORD: siteforge_dev
+      POSTGRES_DB: siteforge
+    ports:
+      - "5433:5432"
+    volumes:
+      - siteforge_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U siteforge -d siteforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  siteforge_pgdata:

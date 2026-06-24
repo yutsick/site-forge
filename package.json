@@ -1,0 +1,45 @@
+{
+  "name": "siteforge",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "prisma migrate deploy && next start",
+    "lint": "next lint",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:studio": "prisma studio",
+    "db:reset": "prisma migrate reset"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.8.0",
+    "@prisma/client": "^7.8.0",
+    "@sindresorhus/slugify": "^3.0.0",
+    "dotenv": "^17.4.2",
+    "next": "^14.2.33",
+    "pg": "^8.22.0",
+    "prisma": "^7.8.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "25.9.1",
+    "@types/pg": "^8.20.0",
+    "@types/react": "19.2.16",
+    "autoprefixer": "^10.4.19",
+    "dotenv-cli": "^11.0.0",
+    "postcss": "^8.4.39",
+    "tailwindcss": "^3.4.7",
+    "tsx": "^4.22.4",
+    "typescript": "6.0.3"
+  },
+  "allowScripts": {
+    "prisma@7.8.0": true,
+    "@prisma/engines@7.8.0": true,
+    "esbuild@0.28.1": true
+  }
+}

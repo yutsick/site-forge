@@ -1,0 +1,59 @@
+// SiteForge — Prisma schema.
+// Mirrors the section-schema in app/lib/data.ts (the single source of truth).
+// Models: Project, Section, BrandGuide. Enum: DealStatus.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Deal pipeline stage. Gates the Phase-2 WordPress generation (won only).
+enum DealStatus {
+  draft
+  pitched
+  live
+  won
+}
+
+model Project {
+  id           String      @id // slug, e.g. "weber-physio"
+  businessName String
+  city         String
+  vertical     String // VERTICALS id: restaurant | salon | physio | handwerk | service
+  template     String // "klassik" | "modern" (kept as String — template library expands)
+  status       DealStatus  @default(draft)
+  subdomain    String?
+  brand        BrandGuide?
+  sections     Section[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+/// 1:1 with Project. Drives the generated site's accent colors + fonts.
+model BrandGuide {
+  id          String  @id @default(cuid())
+  primary     String // hex
+  secondary   String // hex
+  logoUrl     String?
+  headingFont String
+  bodyFont    String
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId   String  @unique
+}
+
+/// One typed, ordered section. `fields` is free-form JSON, independently
+/// AI-fillable and pencil-editable. Both renderers (React, WP) read this.
+model Section {
+  id        String  @id @default(cuid())
+  type      String // SectionType: hero | services | gallery | testimonials | contact | demo-notice
+  order     Int // position within the project's section list
+  fields    Json
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String
+
+  @@index([projectId])
+}
