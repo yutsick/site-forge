@@ -2,6 +2,7 @@
 // data.ts (the single source of truth), so UI and renderers keep one contract.
 import { prisma } from "@/app/lib/prisma";
 import { Prisma } from "@/app/generated/prisma/client";
+import { defaultFields } from "@/app/lib/data";
 import type { Project, BrandGuide, SectionType, DealStatus } from "@/app/lib/data";
 
 // Transliteration map (keyed by unicode escapes so file encoding can't break it).
@@ -59,6 +60,8 @@ function mapProject(row: ProjectRow): Project {
     id: row.id,
     businessName: row.businessName,
     city: row.city,
+    description: row.description,
+    language: row.language,
     vertical: row.vertical,
     template: row.template as Project["template"],
     status: row.status,
@@ -96,6 +99,8 @@ export async function getProject(id: string): Promise<Project | null> {
 export interface CreateProjectInput {
   businessName: string;
   city: string;
+  description?: string;
+  language: string;
   vertical: string;
   template: "klassik" | "modern";
   brand?: Partial<BrandGuide>;
@@ -115,14 +120,9 @@ async function uniqueId(base: string): Promise<string> {
 // A starter section scaffold for a fresh project. The demo-notice banner is
 // mandatory (keeps demos non-commercial). Copy/images get filled by the
 // generation pipeline later; for now they're empty placeholders.
-function starterSections() {
-  return [
-    { type: "demo-notice", order: 0, fields: { text: "Nur zur Demonstration · Not for commercial use" } },
-    { type: "hero", order: 1, fields: { headline: "", subtext: "", cta: "", image: { url: "", source: "pexels" } } },
-    { type: "services", order: 2, fields: { items: [{ title: "", text: "" }, { title: "", text: "" }, { title: "", text: "" }] } },
-    { type: "gallery", order: 3, fields: { images: [{ source: "unsplash" }, { source: "pexels" }, { source: "pexels" }, { source: "unsplash" }] } },
-    { type: "contact", order: 4, fields: { email: "", phone: "", address: "" } },
-  ];
+function starterSections(lang: string) {
+  const types: SectionType[] = ["demo-notice", "hero", "services", "gallery", "contact"];
+  return types.map((type, order) => ({ type, order, fields: defaultFields(type, lang) }));
 }
 
 export interface UpdateProjectInput {
@@ -209,6 +209,8 @@ export async function createProject(input: CreateProjectInput): Promise<Project>
       id,
       businessName: input.businessName,
       city: input.city,
+      description: input.description ?? "",
+      language: input.language,
       vertical: input.vertical,
       template: input.template,
       status: "draft",
@@ -221,7 +223,7 @@ export async function createProject(input: CreateProjectInput): Promise<Project>
           bodyFont: brand.bodyFont,
         },
       },
-      sections: { create: starterSections() },
+      sections: { create: starterSections(input.language) },
     },
     include: RELATIONS,
   });

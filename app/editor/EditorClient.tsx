@@ -5,6 +5,20 @@ import Link from "next/link";
 import { TopBar, Button } from "@/app/components/ui";
 import { FontLoader } from "@/app/components/FontLoader";
 import { BLOCKS, BLOCK_LABEL, defaultFields, contrastColor, FONTS, type Project, type Section, type SectionType } from "@/app/lib/data";
+import { t } from "@/app/lib/i18n";
+
+const GENERATABLE: SectionType[] = ["hero", "services", "about", "testimonials", "pricing", "faq", "cta"];
+const IMAGE_BLOCKS: SectionType[] = ["hero", "about", "gallery", "team", "services"];
+const FILLABLE: SectionType[] = Array.from(new Set([...GENERATABLE, ...IMAGE_BLOCKS]));
+
+// Stock-photo search term per vertical (English — better stock results).
+const VERTICAL_QUERY: Record<string, string> = {
+  restaurant: "restaurant food",
+  salon: "hair salon",
+  physio: "physiotherapy clinic",
+  handwerk: "craftsman workshop",
+  service: "modern office business",
+};
 
 type Ops = {
   patchFields: (id: string, partial: Record<string, any>) => void;
@@ -20,7 +34,80 @@ export default function EditorClient({ project }: { project: Project }) {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [showWpDialog, setShowWpDialog] = useState(false);
   const [dragOver, setDragOver] = useState<number | null>(null);
+  const [generatingId, setGeneratingId] = useState<string | null>(null);
   const dealWon = project.status === "won";
+
+  async function fetchText(s: Section): Promise<Record<string, any>> {
+    const res = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        blockType: s.type,
+        context: { businessName: project.businessName, city: project.city, vertical: project.vertical, language: project.language, description: project.description },
+        currentFields: s.fields,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Text generation failed");
+    return data.fields || {};
+  }
+
+  async function fetchImages(s: Section): Promise<string[]> {
+    const base = VERTICAL_QUERY[project.vertical] || project.businessName || "business";
+    let count = 1;
+    let query = base;
+    let orientation = "landscape";
+    if (s.type === "gallery") count = s.fields.images?.length || 4;
+    else if (s.type === "services") count = s.fields.items?.length || 3;
+    else if (s.type === "team") { count = s.fields.members?.length || 2; query = "professional business portrait"; orientation = "squarish"; }
+    const res = await fetch(`/api/images?query=${encodeURIComponent(query)}&count=${count}&orientation=${orientation}`);
+    if (!res.ok) return [];
+    const d = await res.json();
+    return d.images || [];
+  }
+
+  // Apply fetched image URLs onto a block's (possibly text-updated) fields.
+  function applyImages(fields: Record<string, any>, type: SectionType, images: string[]): Record<string, any> {
+    if (images.length === 0) return {};
+    const pick = (i: number) => images[i % images.length];
+    switch (type) {
+      case "hero": return { image: { ...(fields.image || {}), url: pick(0), source: "stock" } };
+      case "about": return { image: { ...(fields.image || {}), url: pick(0) } };
+      case "gallery": return { images: (fields.images || []).map((im: any, i: number) => ({ ...im, url: pick(i) })) };
+      case "services": return { items: (fields.items || []).map((it: any, i: number) => ({ ...it, image: pick(i) })) };
+      case "team": return { members: (fields.members || []).map((m: any, i: number) => ({ ...m, image: pick(i) })) };
+      default: return {};
+    }
+  }
+
+  async function generateBlock(s: Section) {
+    setGeneratingId(s.id);
+    try {
+      const [textSettled, imagesSettled] = await Promise.allSettled([
+        GENERATABLE.includes(s.type) ? fetchText(s) : Promise.resolve<Record<string, any>>({}),
+        IMAGE_BLOCKS.includes(s.type) ? fetchImages(s) : Promise.resolve<string[]>([]),
+      ]);
+      const textFields = textSettled.status === "fulfilled" ? textSettled.value : {};
+      const images = imagesSettled.status === "fulfilled" ? imagesSettled.value : [];
+
+      setSections((prev) =>
+        prev.map((x) => {
+          if (x.id !== s.id) return x;
+          let fields = { ...x.fields, ...textFields };
+          fields = { ...fields, ...applyImages(fields, x.type, images) };
+          return { ...x, fields };
+        })
+      );
+
+      // Only surface an error if NOTHING got applied (e.g. text failed AND no images).
+      if (textSettled.status === "rejected" && images.length === 0) {
+        const reason = textSettled.reason;
+        alert(reason instanceof Error ? reason.message : "Generation failed");
+      }
+    } finally {
+      setGeneratingId(null);
+    }
+  }
 
   // --- Autosave to DB (debounced) + localStorage backup -------------------
   const firstRender = useRef(true);
@@ -71,7 +158,7 @@ export default function EditorClient({ project }: { project: Project }) {
 
   // --- Block mutators -----------------------------------------------------
   function addBlock(type: SectionType, atIndex: number) {
-    const block: Section = { id: crypto.randomUUID(), type, fields: defaultFields(type) };
+    const block: Section = { id: crypto.randomUUID(), type, fields: defaultFields(type, project.language) };
     setSections((prev) => {
       const copy = [...prev];
       copy.splice(atIndex, 0, block);
@@ -132,6 +219,7 @@ export default function EditorClient({ project }: { project: Project }) {
             sections={sections}
             brand={brand}
             template={project.template}
+            language={project.language}
             selectedId={selectedId}
             onSelect={setSelectedId}
             ops={ops}
@@ -141,6 +229,8 @@ export default function EditorClient({ project }: { project: Project }) {
             onMoveStart={(id, e) => e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "move", id }))}
             onDuplicate={duplicateBlock}
             onRemove={removeBlock}
+            onGenerate={generateBlock}
+            generatingId={generatingId}
           />
         </div>
 
@@ -226,6 +316,7 @@ function PreviewSite({
   sections,
   brand,
   template,
+  language,
   selectedId,
   onSelect,
   ops,
@@ -235,10 +326,13 @@ function PreviewSite({
   onMoveStart,
   onDuplicate,
   onRemove,
+  onGenerate,
+  generatingId,
 }: {
   sections: Section[];
   brand: Project["brand"];
   template: Project["template"];
+  language: string;
   selectedId: string | null;
   onSelect: (id: string) => void;
   ops: Ops;
@@ -248,6 +342,8 @@ function PreviewSite({
   onMoveStart: (id: string, e: React.DragEvent) => void;
   onDuplicate: (id: string) => void;
   onRemove: (id: string) => void;
+  onGenerate: (s: Section) => void;
+  generatingId: string | null;
 }) {
   const body = brand.bodyFont;
 
@@ -289,8 +385,10 @@ function PreviewSite({
               onMoveStart={(e) => onMoveStart(s.id, e)}
               onDuplicate={() => onDuplicate(s.id)}
               onRemove={() => onRemove(s.id)}
+              onGenerate={FILLABLE.includes(s.type) ? () => onGenerate(s) : undefined}
+              generating={generatingId === s.id}
             >
-              <BlockView section={s} brand={brand} template={template} ops={ops} />
+              <BlockView section={s} brand={brand} template={template} language={language} ops={ops} />
             </BlockShell>
           </div>
         );
@@ -309,6 +407,8 @@ function BlockShell({
   onMoveStart,
   onDuplicate,
   onRemove,
+  onGenerate,
+  generating,
 }: {
   children: React.ReactNode;
   selected: boolean;
@@ -317,11 +417,23 @@ function BlockShell({
   onMoveStart: (e: React.DragEvent) => void;
   onDuplicate: () => void;
   onRemove: () => void;
+  onGenerate?: () => void;
+  generating?: boolean;
 }) {
   return (
     <div onClick={onSelect} className={`relative group ${selected ? "ring-2 ring-accent ring-inset" : ""}`}>
       <div className="absolute top-2 right-2 z-10 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
         <span className="rounded bg-foreground/80 text-white text-[10px] px-1.5 py-0.5">{label}</span>
+        {onGenerate && (
+          <button
+            onClick={(e) => { e.stopPropagation(); if (!generating) onGenerate(); }}
+            disabled={generating}
+            title="Generate text with AI"
+            className="h-6 rounded-full bg-accent text-white text-[11px] font-medium px-2 flex items-center gap-1 disabled:opacity-60"
+          >
+            {generating ? "⏳" : "✨"} {generating ? "…" : "AI"}
+          </button>
+        )}
         <button
           draggable
           onDragStart={(e) => { e.stopPropagation(); onMoveStart(e); }}
@@ -338,7 +450,7 @@ function BlockShell({
 }
 
 // ---- Per-block rendering (inline-editable) ----------------------------------
-function BlockView({ section: s, brand, template, ops }: { section: Section; brand: Project["brand"]; template: Project["template"]; ops: Ops }) {
+function BlockView({ section: s, brand, template, language, ops }: { section: Section; brand: Project["brand"]; template: Project["template"]; language: string; ops: Ops }) {
   const heading = brand.headingFont;
   const onSecondary = contrastColor(brand.secondary);
   const onPrimary = contrastColor(brand.primary);
@@ -522,7 +634,7 @@ function BlockView({ section: s, brand, template, ops }: { section: Section; bra
   if (s.type === "contact") {
     return (
       <div className="bg-surface px-8 py-6 text-center space-y-1">
-        <div className="font-semibold text-sm" style={{ fontFamily: heading }}>Kontakt</div>
+        <div className="font-semibold text-sm" style={{ fontFamily: heading }}>{t(language).contact}</div>
         <Inline as="div" className="text-xs text-muted-foreground" value={f.email ?? ""} placeholder="email@example.de" onCommit={(v) => ops.patchFields(s.id, { email: v })} />
         <Inline as="div" className="text-xs text-muted-foreground" value={f.phone ?? ""} placeholder="+49 …" onCommit={(v) => ops.patchFields(s.id, { phone: v })} />
         <Inline as="div" className="text-xs text-muted-foreground" value={f.address ?? ""} placeholder="Adresse" onCommit={(v) => ops.patchFields(s.id, { address: v })} />

@@ -7,6 +7,8 @@
    layouts — so no design is authored twice and the two outputs never drift.
    ========================================================================== */
 
+import { t } from "@/app/lib/i18n";
+
 export type SectionType =
   | "hero"
   | "services"
@@ -43,6 +45,8 @@ export interface Project {
   id: string;
   businessName: string;
   city: string;
+  description: string; // free-form brief (any language)
+  language: string; // site language ISO code (de, en, uk, …)
   vertical: string;
   template: "klassik" | "modern";
   status: DealStatus;
@@ -100,33 +104,34 @@ export const BLOCK_LABEL: Record<string, string> = Object.fromEntries(
   BLOCKS.map((b) => [b.type, b.label])
 );
 
-// Fresh default fields for a newly added block.
-export function defaultFields(type: SectionType): Record<string, any> {
+// Fresh default fields for a newly added block, in the given site language.
+export function defaultFields(type: SectionType, lang: string = "en"): Record<string, any> {
+  const s = t(lang);
   switch (type) {
     case "hero":
       return { headline: "", subtext: "", cta: "", image: { url: "", source: "upload" } };
     case "services":
       return { items: [{ title: "", text: "" }, { title: "", text: "" }, { title: "", text: "" }] };
     case "about":
-      return { heading: "Über uns", text: "", image: { url: "" } };
+      return { heading: s.aboutHeading, text: "", image: { url: "" } };
     case "gallery":
       return { images: [{ source: "upload" }, { source: "upload" }, { source: "upload" }, { source: "upload" }] };
     case "team":
-      return { heading: "Unser Team", members: [{ name: "", role: "", image: "" }, { name: "", role: "", image: "" }] };
+      return { heading: s.teamHeading, members: [{ name: "", role: "", image: "" }, { name: "", role: "", image: "" }] };
     case "testimonials":
-      return { heading: "Kundenstimmen", items: [{ quote: "", author: "" }, { quote: "", author: "" }] };
+      return { heading: s.testimonialsHeading, items: [{ quote: "", author: "" }, { quote: "", author: "" }] };
     case "pricing":
-      return { heading: "Preise", items: [{ title: "", price: "", desc: "" }, { title: "", price: "", desc: "" }] };
+      return { heading: s.pricingHeading, items: [{ title: "", price: "", desc: "" }, { title: "", price: "", desc: "" }] };
     case "hours":
-      return { heading: "Öffnungszeiten", rows: [{ day: "Mo–Fr", time: "" }, { day: "Sa", time: "" }, { day: "So", time: "Geschlossen" }] };
+      return { heading: s.hoursHeading, rows: [{ day: "", time: "" }, { day: "", time: "" }, { day: "", time: "" }] };
     case "faq":
-      return { heading: "Häufige Fragen", items: [{ q: "", a: "" }, { q: "", a: "" }] };
+      return { heading: s.faqHeading, items: [{ q: "", a: "" }, { q: "", a: "" }] };
     case "cta":
       return { heading: "", text: "", cta: "" };
     case "contact":
       return { email: "", phone: "", address: "" };
     case "demo-notice":
-      return { text: "Nur zur Demonstration · Not for commercial use" };
+      return { text: s.demoBanner };
     default:
       return {};
   }

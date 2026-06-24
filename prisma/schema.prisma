@@ -23,6 +23,8 @@ model Project {
   id           String      @id // slug, e.g. "weber-physio"
   businessName String
   city         String
+  description  String      @default("") // free-form brief (any language); feeds AI generation
+  language     String      @default("en") // site language (ISO code: en, de, uk, …)
   vertical     String // VERTICALS id: restaurant | salon | physio | handwerk | service
   template     String // "klassik" | "modern" (kept as String — template library expands)
   status       DealStatus  @default(draft)

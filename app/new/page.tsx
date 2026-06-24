@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { TopBar, Card, Button } from "@/app/components/ui";
 import { FontLoader } from "@/app/components/FontLoader";
 import { VERTICALS, TEMPLATES, FONTS } from "@/app/lib/data";
+import { LANGUAGES } from "@/app/lib/i18n";
 
 const STEPS = ["Business type", "Template", "Brand guide"];
 const DRAFT_KEY = "siteforge:new-draft";
@@ -19,6 +20,7 @@ export default function NewSite() {
   const [businessName, setBusinessName] = useState("");
   const [city, setCity] = useState("");
   const [description, setDescription] = useState(""); // captured for the future AI-copy step
+  const [language, setLanguage] = useState("en"); // site language — drives all generated content
 
   const [vertical, setVertical] = useState("restaurant");
   const [template, setTemplate] = useState<"klassik" | "modern">("klassik");
@@ -41,6 +43,7 @@ export default function NewSite() {
       if (d.businessName) setBusinessName(d.businessName);
       if (d.city) setCity(d.city);
       if (d.description) setDescription(d.description);
+      if (d.language) setLanguage(d.language);
       if (d.vertical) setVertical(d.vertical);
       if (d.template) setTemplate(d.template);
       if (d.brand) setBrand(d.brand);
@@ -51,7 +54,7 @@ export default function NewSite() {
     try {
       localStorage.setItem(
         DRAFT_KEY,
-        JSON.stringify({ businessName, city, description, vertical, template, brand })
+        JSON.stringify({ businessName, city, description, language, vertical, template, brand })
       );
     } catch {}
   }, [businessName, city, description, vertical, template, brand]);
@@ -71,6 +74,8 @@ export default function NewSite() {
         body: JSON.stringify({
           businessName: businessName.trim(),
           city: city.trim(),
+          description: description.trim(),
+          language,
           vertical,
           template,
           brand,
@@ -116,6 +121,8 @@ export default function NewSite() {
         <Card className="p-7">
           {step === 0 && (
             <StepBusiness
+              language={language}
+              setLanguage={setLanguage}
               vertical={vertical}
               setVertical={setVertical}
               businessName={businessName}
@@ -157,12 +164,24 @@ export default function NewSite() {
   );
 }
 
-function StepBusiness({ vertical, setVertical, businessName, setBusinessName, city, setCity, description, setDescription }) {
+function StepBusiness({ language, setLanguage, vertical, setVertical, businessName, setBusinessName, city, setCity, description, setDescription }) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-bold">Step 1 — What kind of business?</h2>
-        <p className="text-[13px] text-muted-foreground">Pick a vertical. This decides which templates and AI copy you get.</p>
+        <h2 className="text-lg font-bold">Step 1 — Language & business</h2>
+        <p className="text-[13px] text-muted-foreground">Site language drives all generated content. Then pick a vertical.</p>
+      </div>
+      <div className="space-y-1.5">
+        <label className="block text-xs font-medium text-muted-foreground">Site language</label>
+        <select
+          value={language}
+          onChange={(e) => setLanguage(e.target.value)}
+          className="w-[280px] h-[42px] rounded bg-background border border-border px-3 text-sm focus:outline-none focus:border-accent"
+        >
+          {LANGUAGES.map((l) => (
+            <option key={l.code} value={l.code}>{l.label}</option>
+          ))}
+        </select>
       </div>
       <div className="flex gap-3.5 flex-wrap">
         {VERTICALS.map((v) => (

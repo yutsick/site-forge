@@ -4,6 +4,7 @@
 // renderer will read the SAME sections[] — keep them in sync.
 import type { Project, Section } from "@/app/lib/data";
 import { googleFontsHref, contrastColor } from "@/app/lib/data";
+import { t, type Strings } from "@/app/lib/i18n";
 
 function esc(v: unknown): string {
   return String(v ?? "")
@@ -68,7 +69,7 @@ function galleryHtml(s: Section): string {
     <p class="credit">Bilder: Pexels / Unsplash (Demo)</p></section>`;
 }
 
-function contactHtml(s: Section): string {
+function contactHtml(s: Section, S: Strings): string {
   const f = s.fields;
   const rows = [
     f.email ? `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>` : "",
@@ -76,92 +77,93 @@ function contactHtml(s: Section): string {
     f.address ? `<span>${esc(f.address)}</span>` : "",
   ].filter(Boolean).join("");
   return `<section class="contact" id="kontakt">
-    <h2>Kontakt</h2>
+    <h2>${esc(S.contact)}</h2>
     <div class="contact__rows">${rows || "<span>—</span>"}</div>
   </section>`;
 }
 
-function aboutHtml(s: Section): string {
+function aboutHtml(s: Section, S: Strings): string {
   const f = s.fields;
   const img = f.image?.url ? `<div class="about__img" style="background-image:url('${esc(f.image.url)}')"></div>` : `<div class="about__img about__img--empty"></div>`;
   return `<section class="about">
-    <div class="about__text"><h2>${esc(f.heading) || "Über uns"}</h2><p>${esc(f.text) || ""}</p></div>
+    <div class="about__text"><h2>${esc(f.heading) || esc(S.aboutHeading)}</h2><p>${esc(f.text) || ""}</p></div>
     ${img}
   </section>`;
 }
 
-function teamHtml(s: Section): string {
+function teamHtml(s: Section, S: Strings): string {
   const members: any[] = s.fields.members ?? [];
   if (members.length === 0) return "";
   const cards = members.map((m) => {
     const av = m.image ? `<div class="team__avatar" style="background-image:url('${esc(m.image)}')"></div>` : `<div class="team__avatar team__avatar--empty"></div>`;
     return `<div class="team__member">${av}<div class="team__name">${esc(m.name) || ""}</div><div class="team__role">${esc(m.role) || ""}</div></div>`;
   }).join("");
-  return `<section class="team"><h2>${esc(s.fields.heading) || "Team"}</h2><div class="team__grid">${cards}</div></section>`;
+  return `<section class="team"><h2>${esc(s.fields.heading) || esc(S.teamHeading)}</h2><div class="team__grid">${cards}</div></section>`;
 }
 
-function testimonialsHtml(s: Section): string {
+function testimonialsHtml(s: Section, S: Strings): string {
   const items: any[] = s.fields.items ?? [];
   if (items.length === 0) return "";
   const cards = items.map((it) => `<div class="quote"><p>${esc(it.quote) || ""}</p><div class="quote__author">${esc(it.author) || ""}</div></div>`).join("");
-  return `<section class="testimonials"><h2>${esc(s.fields.heading) || "Kundenstimmen"}</h2><div class="quote__grid">${cards}</div></section>`;
+  return `<section class="testimonials"><h2>${esc(s.fields.heading) || esc(S.testimonialsHeading)}</h2><div class="quote__grid">${cards}</div></section>`;
 }
 
-function pricingHtml(s: Section): string {
+function pricingHtml(s: Section, S: Strings): string {
   const items: any[] = s.fields.items ?? [];
   if (items.length === 0) return "";
   const cards = items.map((it) => `<div class="price"><div class="price__title">${esc(it.title) || ""}</div><div class="price__amount">${esc(it.price) || ""}</div><div class="price__desc">${esc(it.desc) || ""}</div></div>`).join("");
-  return `<section class="pricing"><h2>${esc(s.fields.heading) || "Preise"}</h2><div class="price__grid">${cards}</div></section>`;
+  return `<section class="pricing"><h2>${esc(s.fields.heading) || esc(S.pricingHeading)}</h2><div class="price__grid">${cards}</div></section>`;
 }
 
-function hoursHtml(s: Section): string {
+function hoursHtml(s: Section, S: Strings): string {
   const rows: any[] = s.fields.rows ?? [];
   const list = rows.map((r) => `<div class="hours__row"><span>${esc(r.day) || ""}</span><span>${esc(r.time) || ""}</span></div>`).join("");
-  return `<section class="hours"><h2>${esc(s.fields.heading) || "Öffnungszeiten"}</h2><div class="hours__list">${list}</div></section>`;
+  return `<section class="hours"><h2>${esc(s.fields.heading) || esc(S.hoursHeading)}</h2><div class="hours__list">${list}</div></section>`;
 }
 
-function faqHtml(s: Section): string {
+function faqHtml(s: Section, S: Strings): string {
   const items: any[] = s.fields.items ?? [];
   if (items.length === 0) return "";
   const list = items.map((it) => `<div class="faq__item"><div class="faq__q">${esc(it.q) || ""}</div><div class="faq__a">${esc(it.a) || ""}</div></div>`).join("");
-  return `<section class="faq"><h2>${esc(s.fields.heading) || "Häufige Fragen"}</h2><div class="faq__list">${list}</div></section>`;
+  return `<section class="faq"><h2>${esc(s.fields.heading) || esc(S.faqHeading)}</h2><div class="faq__list">${list}</div></section>`;
 }
 
-function ctaHtml(s: Section): string {
+function ctaHtml(s: Section, S: Strings): string {
   const f = s.fields;
   return `<section class="cta">
-    <h2>${esc(f.heading) || "Bereit loszulegen?"}</h2>
+    <h2>${esc(f.heading) || esc(S.ctaHeading)}</h2>
     <p>${esc(f.text) || ""}</p>
     ${f.cta ? `<a class="cta__btn" href="#kontakt">${esc(f.cta)}</a>` : ""}
   </section>`;
 }
 
-function sectionHtml(s: Section, p: Project): string {
+function sectionHtml(s: Section, p: Project, S: Strings): string {
   switch (s.type) {
     case "hero": return heroHtml(s, p);
     case "services": return servicesHtml(s);
-    case "about": return aboutHtml(s);
+    case "about": return aboutHtml(s, S);
     case "gallery": return galleryHtml(s);
-    case "team": return teamHtml(s);
-    case "testimonials": return testimonialsHtml(s);
-    case "pricing": return pricingHtml(s);
-    case "hours": return hoursHtml(s);
-    case "faq": return faqHtml(s);
-    case "cta": return ctaHtml(s);
-    case "contact": return contactHtml(s);
+    case "team": return teamHtml(s, S);
+    case "testimonials": return testimonialsHtml(s, S);
+    case "pricing": return pricingHtml(s, S);
+    case "hours": return hoursHtml(s, S);
+    case "faq": return faqHtml(s, S);
+    case "cta": return ctaHtml(s, S);
+    case "contact": return contactHtml(s, S);
     case "demo-notice": return ""; // rendered as a fixed banner, not inline
     default: return "";
   }
 }
 
 export function renderSiteHtml(p: Project): string {
+  const S = t(p.language);
   const demo = p.sections.find((s) => s.type === "demo-notice");
-  const bannerText = (demo?.fields.text as string) || "Nur zur Demonstration · Not for commercial use";
-  const body = p.sections.map((s) => sectionHtml(s, p)).join("\n");
+  const bannerText = (demo?.fields.text as string) || S.demoBanner;
+  const body = p.sections.map((s) => sectionHtml(s, p, S)).join("\n");
   const fontsHref = googleFontsHref([p.brand.headingFont, p.brand.bodyFont]);
 
   return `<!doctype html>
-<html lang="de">
+<html lang="${esc(p.language || "en")}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -250,7 +252,7 @@ ${fontsHref ? `<link rel="stylesheet" href="${esc(fontsHref)}" />` : ""}
   <div class="demo-banner">⚠ ${esc(bannerText)}</div>
   <nav class="nav">
     <span class="nav__brand">${esc(p.businessName)}</span>
-    <div class="nav__links"><a href="#">Start</a><a href="#">Angebot</a><a href="#">Über uns</a><a href="#kontakt">Kontakt</a></div>
+    <div class="nav__links"><a href="#">${esc(S.navStart)}</a><a href="#">${esc(S.navOffer)}</a><a href="#">${esc(S.navAbout)}</a><a href="#kontakt">${esc(S.contact)}</a></div>
   </nav>
   ${body}
   <footer>${esc(bannerText)} · © ${new Date().getFullYear()} ${esc(p.businessName)}</footer>

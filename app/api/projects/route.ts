@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { businessName, city, vertical, template, brand } = body;
+  const { businessName, city, description, language, vertical, template, brand } = body;
   if (!businessName || !city || !vertical || !template) {
     return NextResponse.json(
       { error: "businessName, city, vertical and template are required" },
@@ -28,6 +28,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "template must be 'klassik' or 'modern'" }, { status: 400 });
   }
 
-  const project = await createProject({ businessName, city, vertical, template, brand });
+  const project = await createProject({ businessName, city, description, language: language || "en", vertical, template, brand });
   return NextResponse.json(project, { status: 201 });
 }
